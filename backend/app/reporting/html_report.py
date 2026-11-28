@@ -61,6 +61,7 @@ HTML_TEMPLATE_STR = """<!DOCTYPE html>
                 <tr>
                     <th>Severity</th>
                     <th>Risk Score</th>
+                    <th>Confidence</th>
                     <th>Finding Title</th>
                     <th>Status</th>
                 </tr>
@@ -70,11 +71,12 @@ HTML_TEMPLATE_STR = """<!DOCTYPE html>
                 <tr>
                     <td><span class="badge badge-{{ f.severity }}">{{ f.severity }}</span></td>
                     <td><strong>{{ f.risk_score }}</strong>/100</td>
+                    <td>{% if f.confidence_score is defined and f.confidence_score is not none %}{{ f.confidence_score }}/100{% else %}N/A{% endif %}</td>
                     <td>{{ f.title }}</td>
                     <td>{{ f.status }}</td>
                 </tr>
                 <tr>
-                    <td colspan="4">
+                    <td colspan="5">
                         <strong>Description:</strong> {{ f.description or 'N/A' }}<br>
                         <strong>Remediation:</strong> {{ f.remediation or 'N/A' }}
                     </td>

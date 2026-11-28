@@ -161,3 +161,29 @@ def test_report_generators_render_enum_values(tmp_path) -> None:
     assert "Status.CANDIDATE" not in html + markdown
     assert "Critical Risk Findings**: 0" in markdown
     assert "High Risk Findings**: 1" in markdown
+
+
+def test_html_report_includes_confidence_without_losing_zero(tmp_path) -> None:
+    data = get_mock_report_data()
+    for confidence in (90.0, 0.0):
+        data["findings"][0]["confidence_score"] = confidence
+        path = tmp_path / "confidence.html"
+        HTMLReportGenerator.generate_html_report(data, str(path))
+        content = path.read_text(encoding="utf-8")
+        assert "<th>Confidence</th>" in content
+        assert f"<td>{confidence}/100</td>" in content
+        assert 'colspan="5"' in content
+
+
+def test_html_report_marks_unavailable_confidence(tmp_path) -> None:
+    data = get_mock_report_data()
+    for missing in (False, True):
+        if missing:
+            data["findings"][0].pop("confidence_score", None)
+        else:
+            data["findings"][0]["confidence_score"] = None
+        path = tmp_path / "missing-confidence.html"
+        HTMLReportGenerator.generate_html_report(data, str(path))
+        content = path.read_text(encoding="utf-8")
+        assert "<td>N/A</td>" in content
+        assert "None/100" not in content
