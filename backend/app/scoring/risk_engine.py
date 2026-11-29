@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 from typing import Dict, Optional
 
@@ -37,7 +38,15 @@ class RiskEngine:
           • Exposure Level (max 10 pts)
           • Exploit Maturity (max 5 pts)
           • Validation Evidence (max 10 pts)
+
+        Missing scores use defaults; finite out-of-range scores are clamped.
+        NaN and infinity are rejected with ValueError.
         """
+        # Invalid numeric data must not silently become an informational finding.
+        for name, value in (("cvss_score", cvss_score), ("epss_score", epss_score)):
+            if value is not None and not math.isfinite(value):
+                raise ValueError(f"{name} must be finite or None")
+
         # 1. CVSS Component (0-10 scale mapped to 25 max pts)
         cvss_raw = cvss_score if cvss_score is not None else 5.0
         cvss_val = min(max(cvss_raw, 0.0), 10.0)

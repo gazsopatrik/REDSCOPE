@@ -43,3 +43,24 @@ def test_calculate_risk_score_clamps_external_scores() -> None:
     assert below_range.final_score == at_minimum.final_score
     assert below_range.cvss_points == 0.0
     assert below_range.epss_points == 0.0
+
+
+def test_calculate_risk_score_rejects_nonfinite_inputs() -> None:
+    import math
+    import pytest
+
+    for field in ("cvss_score", "epss_score"):
+        for value in (math.nan, math.inf, -math.inf):
+            with pytest.raises(ValueError, match=f"{field} must be finite or None"):
+                RiskEngine.calculate_risk_score(**{field: value})
+
+
+def test_calculate_risk_score_preserves_zero_and_missing_defaults() -> None:
+    zero = RiskEngine.calculate_risk_score(cvss_score=0.0, epss_score=0.0)
+    missing = RiskEngine.calculate_risk_score(cvss_score=None, epss_score=None)
+
+    assert zero.cvss_points == 0.0
+    assert zero.epss_points == 0.0
+    assert missing.cvss_points == 12.5
+    assert missing.epss_points == 1.0
+    assert missing.final_score > zero.final_score
