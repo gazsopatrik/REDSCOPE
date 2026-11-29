@@ -41,3 +41,12 @@ Validation Executed & Evidence Logged
 ```
 
 Every approval event is permanently stored in the `AuditLog` table with the actor name, exact timestamp, target ID, and approval signature.
+
+## Current SSH validator coverage
+
+The SSH validator reads one identification line without authentication or key exchange.
+A recognizable SSH banner confirms only service identification, not secure configuration
+or absence of vulnerabilities. SSH 1.5 is identified as legacy (not SSH 2); SSH 1.99
+advertises SSH 2 compatibility. Empty, malformed, non-SSH responses and pre-banner
+messages are inconclusive and do not increase confidence. Connection/read failures
+remain failed checks. Host-key and algorithm auditing are not implemented by this module.
