@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle, Filter } from 'lucide-react';
 import { getAllProjects, getFindings } from '../api/client';
-import { Project, Finding } from '../types';
-import { filterFindings } from '../utils/findings';
+import { Project, Finding, FindingStatus } from '../types';
+import { filterFindings, findingStatusLabels } from '../utils/findings';
 
 export const FindingsPage: React.FC = () => {
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
   const [severityFilter, setSeverityFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<FindingStatus | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const { data: projects = [], isLoading: projectsLoading, isError: projectsError, error: projectsFetchError, refetch: refetchProjects } = useQuery<Project[]>({
@@ -23,7 +24,7 @@ export const FindingsPage: React.FC = () => {
     enabled: !!activeProjectId,
   });
 
-  const filteredFindings = filterFindings(findings, severityFilter, searchQuery);
+  const filteredFindings = filterFindings(findings, severityFilter, searchQuery, statusFilter);
 
   return (
     <div className="page-container">
@@ -68,6 +69,20 @@ export const FindingsPage: React.FC = () => {
             <option value="informational">Informational</option>
           </select>
         </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <label htmlFor="findings-status" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Status:</label>
+          <select
+            id="findings-status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as FindingStatus | 'all')}
+            style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'var(--bg-secondary)', color: '#fff' }}
+          >
+            <option value="all">All statuses</option>
+            {Object.entries(findingStatusLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <label htmlFor="findings-search" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Search:</label>
           <input
@@ -78,11 +93,17 @@ export const FindingsPage: React.FC = () => {
             placeholder="Title, description or remediation"
             style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'var(--bg-secondary)', color: '#fff', maxWidth: '100%', boxSizing: 'border-box' }}
           />
-          {(searchQuery || severityFilter !== 'all') && (
-            <button type="button" onClick={() => { setSearchQuery(''); setSeverityFilter('all'); }}>Clear filters</button>
+          {(searchQuery || severityFilter !== 'all' || statusFilter !== 'all') && (
+            <button type="button" onClick={() => { setSearchQuery(''); setSeverityFilter('all'); setStatusFilter('all'); }}>Clear filters</button>
           )}
         </div>
       </div>
+
+      {!projectsLoading && !projectsError && activeProjectId && !isLoading && !isError && (
+        <p role="status" style={{ color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+          Showing {filteredFindings.length} of {findings.length} findings
+        </p>
+      )}
 
       {projectsLoading ? (
         <div style={{ color: 'var(--text-secondary)' }}>Loading projects...</div>
