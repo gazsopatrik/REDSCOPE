@@ -81,7 +81,7 @@ def test_markdown_report_generator() -> None:
         assert Path(out).exists()
         content = Path(out).read_text(encoding="utf-8")
         assert "RedScope Security Assessment Report" in content
-        assert "CVE-2023-44487" in content
+        assert r"CVE\-2023\-44487" in content
     finally:
         Path(temp_path).unlink(missing_ok=True)
 
@@ -187,3 +187,28 @@ def test_html_report_marks_unavailable_confidence(tmp_path) -> None:
         content = path.read_text(encoding="utf-8")
         assert "<td>N/A</td>" in content
         assert "None/100" not in content
+
+
+
+def test_markdown_report_neutralizes_links_images_and_headings(tmp_path) -> None:
+    data = get_mock_report_data()
+    payload = "![tracking](https://example.test/pixel)\n# Forged heading\n[click](https://example.test/)"
+    data["project"]["name"] = payload
+    data["findings"][0]["description"] = payload
+    data["findings"][0]["remediation"] = "**fake emphasis** and `code`"
+    path = tmp_path / "literal.md"
+    MarkdownReportGenerator.generate_markdown_report(data, str(path))
+    content = path.read_text(encoding="utf-8")
+    assert r"\!\[tracking\]\(https://example\.test/pixel\)" in content
+    assert "\n# Forged heading" not in content
+    assert r"\# Forged heading" in content
+    assert r"\[click\]\(https://example\.test/\)" in content
+    assert r"\*\*fake emphasis\*\* and \`code\`" in content
+    assert "## 2. Findings Detail" in content
+
+
+def test_markdown_escape_handles_backslashes_and_list_markers() -> None:
+    from app.reporting.markdown_report import markdown_safe
+    assert markdown_safe("- item\n1. item\n+ item") == "\\- item\n1\\. item\n\\+ item"
+    assert markdown_safe("path" + chr(92) + "file") == "path" + chr(92) * 2 + "file"
+    assert markdown_safe("árvíztűrő tükörfúrógép") == "árvíztűrő tükörfúrógép"

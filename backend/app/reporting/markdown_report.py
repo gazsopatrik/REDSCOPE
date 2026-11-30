@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
+import re
 from typing import Any, Dict
 
 
@@ -9,8 +10,9 @@ def enum_value(value: Any) -> Any:
 
 
 def markdown_safe(value: Any) -> str:
-    """Escape raw HTML while preserving ordinary Markdown punctuation."""
-    return escape(str(enum_value(value)), quote=False)
+    """Render untrusted report fields as text, not HTML or Markdown markup."""
+    text = escape(str(enum_value(value)), quote=False)
+    return re.sub(r"([\\`*_{}\[\]()#+.!|~-])", r"\\\1", text)
 
 
 class MarkdownReportGenerator:
@@ -67,3 +69,4 @@ Registered targets may include unscanned or out-of-scope entries; this count doe
             f.write(md_content)
 
         return output_path
+
