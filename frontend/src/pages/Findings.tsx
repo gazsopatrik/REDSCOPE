@@ -3,13 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { CheckCircle, Filter } from 'lucide-react';
 import { getAllProjects, getFindings } from '../api/client';
 import { Project, Finding, FindingStatus } from '../types';
-import { filterFindings, findingStatusLabels } from '../utils/findings';
+import { filterFindings, findingStatusLabels, sortFindings, findingSortLabels, type FindingSort } from '../utils/findings';
 
 export const FindingsPage: React.FC = () => {
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
   const [severityFilter, setSeverityFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<FindingStatus | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortOrder, setSortOrder] = useState<FindingSort>('risk_desc');
 
   const { data: projects = [], isLoading: projectsLoading, isError: projectsError, error: projectsFetchError, refetch: refetchProjects } = useQuery<Project[]>({
     queryKey: ['projects'],
@@ -24,7 +25,7 @@ export const FindingsPage: React.FC = () => {
     enabled: !!activeProjectId,
   });
 
-  const filteredFindings = filterFindings(findings, severityFilter, searchQuery, statusFilter);
+  const filteredFindings = sortFindings(filterFindings(findings, severityFilter, searchQuery, statusFilter), sortOrder);
 
   return (
     <div className="page-container">
@@ -79,6 +80,19 @@ export const FindingsPage: React.FC = () => {
           >
             <option value="all">All statuses</option>
             {Object.entries(findingStatusLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <label htmlFor="findings-sort" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Sort by:</label>
+          <select
+            id="findings-sort"
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value as FindingSort)}
+            style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'var(--bg-secondary)', color: '#fff' }}
+          >
+            {Object.entries(findingSortLabels).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
@@ -181,3 +195,4 @@ export const FindingsPage: React.FC = () => {
     </div>
   );
 };
+
