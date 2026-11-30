@@ -116,3 +116,32 @@ def test_missing_status_does_not_invent_up_host_or_open_port() -> None:
     parsed = parse_temp_xml(xml)
     assert parsed.hosts[0].state == "unknown"
     assert [service.port for service in parsed.hosts[0].services] == [443]
+
+
+
+def test_missing_service_confidence_is_not_reported_as_certain() -> None:
+    for service in ('', '<service name="https"/>', '<service name="https" conf=""/>'):
+        xml = f"""<nmaprun><host>
+          <address addr="192.0.2.10" addrtype="ipv4"/>
+          <ports><port protocol="tcp" portid="443"><state state="open"/>{service}</port></ports>
+        </host></nmaprun>"""
+        parsed = parse_temp_xml(xml)
+        assert len(parsed.hosts[0].services) == 1
+        assert parsed.hosts[0].services[0].confidence == 0.0
+
+
+def test_explicit_service_confidence_preserves_nmap_scale() -> None:
+    for raw, expected in [('0', 0.0), ('3', 0.3), ('10', 1.0), ('-1', 0.0),
+                          ('11', 1.0), ('invalid', 0.0), ('inf', 0.0)]:
+        xml = f"""<nmaprun><host>
+          <address addr="192.0.2.10" addrtype="ipv4"/>
+          <ports><port protocol="tcp" portid="443"><state state="open"/>
+            <service name="https" conf="{raw}"/>
+          </port></ports>
+        </host></nmaprun>"""
+        assert parse_temp_xml(xml).hosts[0].services[0].confidence == expected
+
+
+def test_parsed_service_default_does_not_invent_confidence() -> None:
+    from app.scanners.nmap_parser import ParsedService
+    assert ParsedService(protocol="tcp", port=443, state="open").confidence == 0.0

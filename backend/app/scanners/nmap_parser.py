@@ -15,7 +15,7 @@ class ParsedService:
     extra_info: Optional[str] = None
     tunnel: Optional[str] = None
     cpe: Optional[str] = None
-    confidence: float = 1.0
+    confidence: float = 0.0
     banner: Optional[str] = None
 
 
@@ -120,7 +120,8 @@ class NmapXMLParser:
                     extra_info = None
                     tunnel = None
                     cpe = None
-                    confidence = 1.0
+                    # Missing fingerprint confidence is not evidence of certainty.
+                    confidence = 0.0
 
                     service_node = port_node.find("service")
                     if service_node is not None:
@@ -163,3 +164,4 @@ class NmapXMLParser:
             result.hosts.append(parsed_host)
 
         return result
+
