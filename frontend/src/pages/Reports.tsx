@@ -9,6 +9,7 @@ import {
   Report,
 } from '../api/client';
 import { Project, ReportFormat } from '../types';
+import { apiErrorMessage } from '../utils/apiErrors';
 
 export const ReportsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -97,15 +98,15 @@ export const ReportsPage: React.FC = () => {
 
       {projectsError && (
         <div role="alert" style={{ marginBottom: '1rem', color: 'var(--accent-red)' }}>
-          <p>Could not load projects: {(projectsFetchError as Error)?.message ?? 'Unknown error'}</p>
+          <p>Could not load projects: {apiErrorMessage(projectsFetchError, 'Unknown error')}</p>
           <button type="button" onClick={() => void refetchProjects()}>Retry</button>
         </div>
       )}
 
       {generateMutation.isError && (
-        <div style={{ marginBottom: '1rem', padding: '0.75rem', background: 'rgba(239,68,68,0.15)', border: '1px solid var(--accent-red)', borderRadius: '6px', color: 'var(--accent-red)' }}>
+        <div role="alert" style={{ marginBottom: '1rem', padding: '0.75rem', background: 'rgba(239,68,68,0.15)', border: '1px solid var(--accent-red)', borderRadius: '6px', color: 'var(--accent-red)' }}>
           <AlertCircle size={16} style={{ display: 'inline', marginRight: '0.375rem', verticalAlign: 'middle' }} />
-          {(generateMutation.error as any)?.response?.data?.detail || (generateMutation.error as Error)?.message || 'Report generation failed.'}
+          {apiErrorMessage(generateMutation.error, 'Report generation failed.')}
         </div>
       )}
 
@@ -140,7 +141,7 @@ export const ReportsPage: React.FC = () => {
           <p style={{ color: 'var(--text-secondary)' }}>Loading reports...</p>
         ) : reportsError ? (
           <div role="alert" style={{ color: 'var(--accent-red)' }}>
-            <p>Could not load reports: {(reportsFetchError as Error)?.message ?? 'Unknown error'}</p>
+            <p>Could not load reports: {apiErrorMessage(reportsFetchError, 'Unknown error')}</p>
             <button type="button" onClick={() => void refetchReports()}>Retry</button>
           </div>
         ) : reports.length === 0 ? (
@@ -178,3 +179,4 @@ export const ReportsPage: React.FC = () => {
     </div>
   );
 };
+
