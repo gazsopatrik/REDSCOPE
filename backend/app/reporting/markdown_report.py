@@ -3,6 +3,7 @@ from html import escape
 from pathlib import Path
 import re
 from typing import Any, Dict
+from app.reporting.summary import summarize_finding_statuses
 
 
 def enum_value(value: Any) -> Any:
@@ -21,6 +22,10 @@ class MarkdownReportGenerator:
         proj = data["project"]
         findings = data["findings"]
         targets = data["targets"]
+        status_rows = "\n".join(
+            f"| {status.replace('_', ' ').title()} | {count} |"
+            for status, count in summarize_finding_statuses(findings).items()
+        )
 
         md_content = f"""# RedScope Security Assessment Report: {markdown_safe(proj['name'])}
 
@@ -47,6 +52,14 @@ class MarkdownReportGenerator:
 ---
 
 Registered targets may include unscanned or out-of-scope entries; this count does not indicate assessment coverage.
+
+### Finding Status Breakdown
+
+Counts include all exported findings, including remediated and dismissed records. Validation is not remediation; accepted risk is not a fix. Unknown includes missing or unrecognized statuses.
+
+| Status | Count |
+| --- | ---: |
+{status_rows}
 
 ## 2. Findings Detail
 

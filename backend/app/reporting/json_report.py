@@ -2,6 +2,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
+from app.reporting.summary import summarize_finding_statuses
 
 
 def _without_orm_state(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -19,6 +20,7 @@ class JSONReportGenerator:
             "scopes": _without_orm_state(data["scopes"]),
             "targets": _without_orm_state(data["targets"]),
             "findings": _without_orm_state(data["findings"]),
+            "finding_status_counts": summarize_finding_statuses(data["findings"]),
             "audit_logs": _without_orm_state(data.get("audit_logs", [])),
         }
 

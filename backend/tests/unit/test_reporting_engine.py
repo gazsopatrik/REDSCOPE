@@ -5,6 +5,7 @@ from pathlib import Path
 from app.reporting.html_report import HTMLReportGenerator
 from app.reporting.json_report import JSONReportGenerator
 from app.reporting.markdown_report import MarkdownReportGenerator
+from app.reporting.summary import summarize_finding_statuses
 
 
 def get_mock_report_data() -> dict:
@@ -212,3 +213,60 @@ def test_markdown_escape_handles_backslashes_and_list_markers() -> None:
     assert markdown_safe("- item\n1. item\n+ item") == "\\- item\n1\\. item\n\\+ item"
     assert markdown_safe("path" + chr(92) + "file") == "path" + chr(92) * 2 + "file"
     assert markdown_safe("árvíztűrő tükörfúrógép") == "árvíztűrő tükörfúrógép"
+
+
+def test_status_summary_counts_every_record_without_mutation() -> None:
+    findings = [
+        {"status": "remediated"}, {"status": "accepted_risk"},
+        {"status": "false_positive"}, {"status": "validated"},
+        {"status": Status.CANDIDATE}, {"status": "candidate"},
+        {}, {"status": None}, {"status": "future_status"}, {"status": []},
+    ]
+    counts = summarize_finding_statuses(iter(findings))
+    assert counts == {
+        "suspected": 0, "candidate": 2, "validation_available": 0,
+        "validation_pending": 0, "validated": 1, "not_vulnerable": 0,
+        "false_positive": 1, "accepted_risk": 1, "remediated": 1, "unknown": 4,
+    }
+    assert sum(counts.values()) == len(findings)
+    assert findings[4]["status"] is Status.CANDIDATE
+    assert findings[6] == {}
+    assert findings[8]["status"] == "future_status"
+
+
+def test_all_report_formats_include_consistent_status_counts(tmp_path) -> None:
+    data = get_mock_report_data()
+    original = data["findings"][0]
+    data["findings"] = [dict(original, status=status) for status in (
+        Status.CANDIDATE, "remediated", "remediated", "accepted_risk", "false_positive", None,
+    )]
+    expected = {
+        "suspected": 0, "candidate": 1, "validation_available": 0,
+        "validation_pending": 0, "validated": 0, "not_vulnerable": 0,
+        "false_positive": 1, "accepted_risk": 1, "remediated": 2, "unknown": 1,
+    }
+    html_path, md_path, json_path = (tmp_path / name for name in ("report.html", "report.md", "report.json"))
+    HTMLReportGenerator.generate_html_report(data, str(html_path))
+    MarkdownReportGenerator.generate_markdown_report(data, str(md_path))
+    JSONReportGenerator.generate_json_report(data, str(json_path))
+    html, markdown = html_path.read_text(), md_path.read_text()
+    payload = json.loads(json_path.read_text())
+    assert payload["finding_status_counts"] == expected
+    assert len(payload["findings"]) == 6
+    for status, count in expected.items():
+        label = status.replace("_", " ").title()
+        assert f'<th scope="row">{label}</th><td>{count}</td>' in html
+        assert f"| {label} | {count} |" in markdown
+
+
+def test_empty_report_status_summary_has_explicit_zero_counts(tmp_path) -> None:
+    data = get_mock_report_data()
+    data["findings"] = []
+    counts = summarize_finding_statuses([])
+    assert len(counts) == 10
+    assert set(counts.values()) == {0}
+    path = tmp_path / "empty.json"
+    JSONReportGenerator.generate_json_report(data, str(path))
+    payload = json.loads(path.read_text())
+    assert payload["finding_status_counts"] == counts
+    assert payload["findings"] == []

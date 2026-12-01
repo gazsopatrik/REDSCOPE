@@ -3,6 +3,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Dict
 from jinja2 import Environment, select_autoescape
+from app.reporting.summary import summarize_finding_statuses
 
 HTML_TEMPLATE_STR = """<!DOCTYPE html>
 <html lang="en">
@@ -54,6 +55,17 @@ HTML_TEMPLATE_STR = """<!DOCTYPE html>
         <p>Total Registered Targets: <strong>{{ targets | length }}</strong> | Total Findings Discovered: <strong>{{ findings | length }}</strong></p>
 
         <p>Registered targets may include unscanned or out-of-scope entries; this count does not indicate assessment coverage.</p>
+
+        <h3>Finding Status Breakdown</h3>
+        <p>Counts include all exported findings, including remediated and dismissed records. Validation is not remediation; accepted risk is not a fix. Unknown includes missing or unrecognized statuses.</p>
+        <table>
+            <thead><tr><th scope="col">Status</th><th scope="col">Count</th></tr></thead>
+            <tbody>
+                {% for status, count in finding_status_counts.items() %}
+                <tr><th scope="row">{{ status | replace('_', ' ') | title }}</th><td>{{ count }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
 
         <h2>Discovered Findings</h2>
         <table>
@@ -108,6 +120,7 @@ class HTMLReportGenerator:
             scopes=data["scopes"],
             targets=data["targets"],
             findings=findings,
+            finding_status_counts=summarize_finding_statuses(findings),
             generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
         )
 

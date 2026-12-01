@@ -42,6 +42,7 @@ RedScope bridges the gap between raw port scanning and actionable security intel
 - **Safe Plugin-Based Validation Framework**: Plugin system supporting non-destructive checks (HTTP headers/TLS status, SSL certs, SSH algorithm audit, SMB dialect/signing checks).
 - **Mandatory Approval Workflow**: Human-in-the-loop requirement before any active validation check is dispatched.
 - **Multi-Format Executive Reporting**: Generate comprehensive audit-ready reports in HTML (responsive dark mode), JSON, and Markdown formats.
+  - All three formats include finding counts by workflow status, including zero-count states and an `unknown` bucket for missing/unrecognized values. JSON exposes these as `finding_status_counts`. Counts describe exported records, not assessment coverage or proof of remediation; accepted risk and validated findings remain separate from remediated findings.
 - **Immutable Audit Logging**: Every scope check, scan invocation, approval, validation execution, and report generation is logged with timestamp and actor details.
 
 ---
