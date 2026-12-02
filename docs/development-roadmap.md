@@ -2,6 +2,8 @@
 
 This document outlines the detailed 9-phase development plan for RedScope. Every phase contains explicit deliverables, verification criteria, and security requirements.
 
+These checkboxes are planning and acceptance criteria, not a current inventory of implemented code. Several modules exist while their broader integration or verification remains incomplete. Consult [Implementation Status and Limitations](implementation-status.md) for the source-linked current state; do not infer production readiness from a module's presence.
+
 ---
 
 ## 📌 Development Phases Overview

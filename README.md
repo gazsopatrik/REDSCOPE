@@ -11,9 +11,11 @@
 
 ## 🛡️ Overview
 
-**RedScope** is an enterprise-grade, modular vulnerability assessment and attack-surface analysis platform designed exclusively for **authorized security assessments, red-team engagements, and defensive vulnerability management**.
+**RedScope** is an experimental, modular vulnerability assessment and attack-surface analysis platform designed exclusively for **authorized security assessments, red-team engagements, and defensive vulnerability management**.
 
-RedScope bridges the gap between raw port scanning and actionable security intelligence. It systematically maps authorized target infrastructure, correlates identified services against CVE vulnerability intelligence (with CVSS, EPSS, and CISA KEV data), calculates multi-factor risk scores, and suggests **strictly safe, non-destructive validation checks** that require explicit human approval before execution.
+RedScope aims to connect authorized discovery, vulnerability triage, safe validation, and reporting. These modules are at different stages of implementation: scan completion does not yet invoke the analysis service, intelligence providers use bundled sample data, and the validation workbench is a preview. This is not a production-ready or end-to-end verified assessment platform.
+
+See the [implementation status and limitations](docs/implementation-status.md) for source-linked details before interpreting scan results or reports.
 
 ---
 
@@ -28,22 +30,22 @@ RedScope bridges the gap between raw port scanning and actionable security intel
 
 ---
 
-## 🚀 Key Features
+## 🚀 Modules and Current Capabilities
 
 - **Strict Scope Boundaries**: Automatic pre-execution validation of targets against explicit inclusion (IPv4, IPv6, CIDR ranges, Hostnames) and exclusion rules. Hard-blocks out-of-scope targets.
-- **Safe Subprocess Nmap Execution**: Controlled Nmap invocation using structured parameter arrays (no shell interpretation, zero injection risk).
+- **Safe Subprocess Nmap Execution**: Controlled Nmap invocation using structured parameter arrays (argument arrays rather than shell command strings).
 - **Predefined Scan Profiles**: Standardized profiles including Quick Discovery, Standard Service Scan, Full TCP Scan, Selected Ports, and Common UDP.
 - **Robust Defused XML Parsing**: Safe XML parsing of Nmap outputs extracting host status, ports, banners, SSL/TLS attributes, OS estimations, and CPE strings.
 - **Service & Banner Normalization**: Rule-based normalization mapping inconsistent service banners into standardized CPE identifiers.
-- **Vulnerability Intelligence Engine**: Automated correlation of normalized CPEs with CVE data, CVSS v3.1 scoring, EPSS probability, and CISA KEV (Known Exploited Vulnerabilities) status.
-- **Dual-Scoring Engine**:
+- **Vulnerability Intelligence Prototype**: CPE normalization and candidate-generation code with a small bundled CVE lookup table. EPSS and KEV providers contain static samples; there is no live feed refresh. A missing match does not establish that a service is safe.
+- **Scoring Modules** (not yet integrated into candidate generation):
   - **Risk Score (0–100)**: Multi-factor scoring combining CVSS, EPSS, KEV status, match confidence, exposure level, and validation evidence.
   - **Confidence Score (0–100)**: Independent metric reflecting fingerprint reliability, banner exactness, and validation verification.
-- **Safe Plugin-Based Validation Framework**: Plugin system supporting non-destructive checks (HTTP headers/TLS status, SSL certs, SSH algorithm audit, SMB dialect/signing checks).
+- **Validation Framework**: Backend plugin and approval workflow for limited non-destructive checks. Check each validator's actual coverage; the SSH implementation identifies banners only, and the frontend workbench does not submit approvals.
 - **Mandatory Approval Workflow**: Human-in-the-loop requirement before any active validation check is dispatched.
-- **Multi-Format Executive Reporting**: Generate comprehensive audit-ready reports in HTML (responsive dark mode), JSON, and Markdown formats.
+- **Multi-Format Executive Reporting**: Generate reports from stored project findings in HTML (responsive dark mode), JSON, and Markdown formats.
   - All three formats include finding counts by workflow status, including zero-count states and an `unknown` bucket for missing/unrecognized values. JSON exposes these as `finding_status_counts`. Counts describe exported records, not assessment coverage or proof of remediation; accepted risk and validated findings remain separate from remediated findings.
-- **Immutable Audit Logging**: Every scope check, scan invocation, approval, validation execution, and report generation is logged with timestamp and actor details.
+- **Database Audit Records**: Service code records events such as scans, approvals, validations, and report generation. The audit service inserts ordinary database rows; this alone does not provide tamper-proof storage.
 
 ---
 
@@ -145,6 +147,7 @@ Access the application at `http://localhost:5173` (Frontend) and API docs at `ht
 
 ## 📚 Documentation Index
 
+- 📋 [Implementation Status and Limitations](docs/implementation-status.md)
 - 📖 [Development Roadmap](docs/development-roadmap.md)
 - 🏛️ [Architecture Specification](docs/architecture.md)
 - 🔒 [Safe Validation Policy](docs/safe-validation-policy.md)
