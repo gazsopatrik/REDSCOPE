@@ -3,9 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { User } from 'lucide-react';
 import { getAllProjects, getAuditLogs } from '../api/client';
 import { Project, AuditLog } from '../types';
+import { filterAuditLogs } from '../utils/auditLogs';
 
 export const AuditLogPage: React.FC = () => {
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const { data: projects = [], isLoading: projectsLoading, isError: projectsError, refetch: retryProjects } = useQuery<Project[]>({
     queryKey: ['projects'],
@@ -20,6 +22,8 @@ export const AuditLogPage: React.FC = () => {
     enabled: !!activeProjectId,
   });
 
+  const filteredLogs = filterAuditLogs(auditLogs, searchQuery);
+
   return (
     <div className="page-container">
       <div style={{ marginBottom: '2rem' }}>
@@ -27,9 +31,10 @@ export const AuditLogPage: React.FC = () => {
         <p style={{ color: 'var(--text-secondary)' }}>Recorded project events and scope checks. Showing up to 100 recent entries.</p>
       </div>
 
-      <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <label style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Project:</label>
+      <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+        <label htmlFor="audit-project" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Project:</label>
         <select
+          id="audit-project"
           value={activeProjectId}
           onChange={(e) => setSelectedProjectId(e.target.value)}
           style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'var(--bg-secondary)', color: '#fff' }}
@@ -38,7 +43,22 @@ export const AuditLogPage: React.FC = () => {
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
         </select>
+        <label htmlFor="audit-search">Search loaded events:</label>
+        <input
+          id="audit-search"
+          type="search"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Actor, action, entity type or ID"
+          aria-describedby="audit-search-scope"
+          style={{ padding: '0.5rem', maxWidth: '100%', boxSizing: 'border-box', background: 'var(--bg-secondary)', color: '#fff', border: '1px solid var(--border-light)', borderRadius: '6px' }}
+        />
+        {searchQuery && <button type="button" onClick={() => setSearchQuery('')}>Clear search</button>}
       </div>
+      <p id="audit-search-scope" style={{ color: 'var(--text-secondary)' }}>Search applies only to the loaded recent entries, not the full audit history.</p>
+      {!projectsLoading && !projectsError && activeProjectId && !isLoading && !auditError && (
+        <p role="status">Showing {filteredLogs.length} of {auditLogs.length} loaded events</p>
+      )}
 
       {projectsLoading ? (
         <div style={{ color: 'var(--text-secondary)' }}>Loading projects...</div>
@@ -58,6 +78,8 @@ export const AuditLogPage: React.FC = () => {
         </div>
       ) : auditLogs.length === 0 ? (
         <div className="card">No audit log records for this project yet.</div>
+      ) : filteredLogs.length === 0 ? (
+        <div className="card">No loaded events match this search. Clear search to see all loaded events.</div>
       ) : (
         <div className="card">
           <table className="table">
@@ -71,7 +93,7 @@ export const AuditLogPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {auditLogs.map((log) => (
+              {filteredLogs.map((log) => (
                 <tr key={log.id}>
                   <td style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
                     {new Date(log.timestamp).toLocaleString()}
@@ -87,7 +109,10 @@ export const AuditLogPage: React.FC = () => {
                       {log.action}
                     </code>
                   </td>
-                  <td style={{ textTransform: 'capitalize' }}>{log.entity_type}</td>
+                  <td>
+                    <span style={{ textTransform: 'capitalize' }}>{log.entity_type}</span>
+                    {log.entity_id && <div style={{ overflowWrap: 'anywhere', fontSize: '0.75rem' }}>{log.entity_id}</div>}
+                  </td>
                   <td style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', maxWidth: '320px' }}>
                     <pre style={{ margin: 0, fontSize: '0.75rem', background: '#0b0f19', padding: '0.375rem', borderRadius: '4px', overflowX: 'auto' }}>
                       {JSON.stringify(log.details, null, 2)}
@@ -102,3 +127,4 @@ export const AuditLogPage: React.FC = () => {
     </div>
   );
 };
+
