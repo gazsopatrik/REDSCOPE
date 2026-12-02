@@ -88,7 +88,9 @@ class AnalysisService:
                 description=cve_data.description,
                 status=FindingStatus.CANDIDATE,
                 severity=finding_sev,
-                risk_score=float((cve_data.cvss_score or 5.0) * 10),
+                risk_score=float(
+                    (cve_data.cvss_score if cve_data.cvss_score is not None else 5.0) * 10
+                ),
                 confidence_score=90.0 if norm.confidence == "exact" else 70.0,
                 match_method=f"CPE match ({norm.confidence})",
                 evidence={
@@ -106,3 +108,4 @@ class AnalysisService:
 
         await db.commit()
         return generated_findings
+

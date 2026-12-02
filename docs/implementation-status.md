@@ -1,6 +1,6 @@
 # Implementation Status and Limitations
 
-This describes the source reviewed on 2026-12-01 at commit `125189df1196fa0f7bf3494bf476910352bd2bc0`. It is a code inventory, not evidence of a successful end-to-end deployment or live assessment. Recheck the linked modules when changing a workflow.
+This describes the source reviewed on 2026-12-01 at commit `125189df1196fa0f7bf3494bf476910352bd2bc0`, with the candidate CVSS fallback behavior updated on 2026-12-02. It is a code inventory, not evidence of a successful end-to-end deployment or live assessment. Recheck the linked modules when changing a workflow.
 
 ## What the current paths do
 
@@ -10,7 +10,7 @@ This describes the source reviewed on 2026-12-01 at commit `125189df1196fa0f7bf3
 | Background execution | The scan service uses `asyncio.create_task` inside the application process. | This is not a durable job queue. Do not assume restart recovery or resumable jobs. |
 | Candidate generation | [AnalysisService](../backend/app/services/analysis_service.py) normalizes a service, looks up CVEs, and stores candidate findings when invoked. | Its existence does not connect it to scan completion. Candidates require applicability review. |
 | Intelligence | [CVEProvider](../backend/app/intelligence/cve_provider.py) contains three product/version entries; [EPSSProvider](../backend/app/intelligence/epss_provider.py) uses a simulated map and default; [KEVProvider](../backend/app/intelligence/kev_provider.py) uses a fixed set. | No provider here downloads current feeds. These values are not current threat intelligence. Unknown products or versions can return no matches. |
-| Risk scoring | [RiskEngine](../backend/app/scoring/risk_engine.py) implements a weighted calculation with a breakdown. | Candidate generation currently uses `(cvss_score or 5.0) * 10` and confidence of 90 or 70 instead. It does not invoke RiskEngine; even a CVSS value of zero currently takes the fallback in that path. |
+| Risk scoring | [RiskEngine](../backend/app/scoring/risk_engine.py) implements a weighted calculation with a breakdown. | Candidate generation uses `cvss_score * 10`, with a fallback of 50 only when CVSS is missing, and confidence of 90 or 70. Zero CVSS remains zero. It does not invoke RiskEngine. Previously stored scores are not recalculated by this fix. |
 | Validation | [ValidationService](../backend/app/services/validation_service.py) requires approved state and rechecks scope before running a plugin. | [The workbench](../frontend/src/pages/Validations.tsx) displays illustrative examples only; it does not fetch tasks or submit approvals. |
 | SSH coverage | [SSHValidator](../backend/app/validators/ssh_validator.py) reads and checks an identification line. | It does not audit host keys or negotiate algorithms. A passed banner check is not proof of vulnerability exploitability or secure configuration. |
 | Reporting | [ReportService](../backend/app/services/report_service.py) gathers stored project findings and generates HTML, JSON, or Markdown. | Reports do not initiate discovery or analysis. Empty findings do not establish that the registered targets were assessed or are safe. |
@@ -34,3 +34,4 @@ This describes the source reviewed on 2026-12-01 at commit `125189df1196fa0f7bf3
 5. Exercise the full workflow in an isolated, explicitly authorized lab: scan completion, candidate creation, approval and rejection paths, persisted results, report generation, and restart/failure behavior.
 
 Unit tests and frontend builds verify narrower properties. They do not substitute for the lab acceptance above. No live scan is required to maintain this inventory, and this documentation update does not claim that such an assessment was performed.
+

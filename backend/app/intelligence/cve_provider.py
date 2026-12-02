@@ -7,7 +7,7 @@ class CVEIntelligenceData:
     cve_id: str
     title: str
     description: str
-    cvss_score: float
+    cvss_score: Optional[float]
     cvss_vector: str
     severity: str
     cwe_ids: List[str] = field(default_factory=list)
@@ -84,3 +84,4 @@ class CVEProvider:
                 return cves
 
         return []
+
