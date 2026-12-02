@@ -78,9 +78,9 @@ class CVEProvider:
             if v_key.lower() == vendor.lower() and p_key.lower() == product.lower() and ver_key == version:
                 return cves
 
-        # Try product & version match fallback
+        # Vendor-independent fallback still requires the complete normalized product name.
         for (v_key, p_key, ver_key), cves in cls.KNOWN_CVE_DATABASE.items():
-            if p_key.lower() in product.lower() and ver_key == version:
+            if p_key.lower() == product.lower() and ver_key == version:
                 return cves
 
         return []

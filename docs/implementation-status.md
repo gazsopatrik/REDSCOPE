@@ -20,6 +20,7 @@ This describes the source reviewed on 2026-12-01 at commit `125189df1196fa0f7bf3
 
 - Treat stored findings as triage records, with attention to their source, status, and evidence.
 - A zero-match result from the bundled CVE table is a coverage limitation, not a clean bill of health.
+- CVE lookup requires a complete product-name match (case-insensitive) and an exact version. The vendor-independent fallback uses the same product/version requirements; substrings such as `notnginx` do not match `nginx`. Product aliases must be normalized before lookup. This is not version-range matching or proof of applicability.
 - Do not interpret risk scores already stored by candidate generation as the output of the separate multi-factor engine.
 - Validation success describes the specific plugin check. In particular, banner identification does not confirm a CVE.
 - Status counts in reports include remediated and dismissed records. Accepted risk is distinct from remediation.
