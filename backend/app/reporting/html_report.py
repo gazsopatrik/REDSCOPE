@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any, Dict
 from jinja2 import Environment, select_autoescape
 from app.reporting.summary import summarize_finding_statuses
+from app.reporting.evidence import evidence_text
 
 HTML_TEMPLATE_STR = """<!DOCTYPE html>
 <html lang="en">
@@ -25,6 +26,7 @@ HTML_TEMPLATE_STR = """<!DOCTYPE html>
         .badge-critical { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
         .badge-high { background: rgba(249, 115, 22, 0.2); color: #f97316; border: 1px solid #f97316; }
         .badge-medium { background: rgba(234, 179, 8, 0.2); color: #eab308; border: 1px solid #eab308; }
+        .evidence { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.85rem; }
         .disclaimer { font-size: 0.8rem; color: #6b7280; margin-top: 3rem; text-align: center; border-top: 1px solid #1f2937; padding-top: 1rem; }
     </style>
 </head>
@@ -91,6 +93,8 @@ HTML_TEMPLATE_STR = """<!DOCTYPE html>
                     <td colspan="5">
                         <strong>Description:</strong> {{ f.description or 'N/A' }}<br>
                         <strong>Remediation:</strong> {{ f.remediation or 'N/A' }}
+                        <p><strong>Evidence:</strong></p>
+                        <pre class="evidence">{{ f.get('evidence') | evidence_text }}</pre>
                     </td>
                 </tr>
                 {% endfor %}
@@ -110,6 +114,7 @@ class HTMLReportGenerator:
     @staticmethod
     def generate_html_report(data: Dict[str, Any], output_path: str) -> str:
         environment = Environment(autoescape=select_autoescape(default_for_string=True))
+        environment.filters["evidence_text"] = evidence_text
         template = environment.from_string(HTML_TEMPLATE_STR)
         findings = [
             {key: value.value if isinstance(value, Enum) else value for key, value in finding.items()}

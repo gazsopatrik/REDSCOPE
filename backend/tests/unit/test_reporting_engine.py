@@ -270,3 +270,54 @@ def test_empty_report_status_summary_has_explicit_zero_counts(tmp_path) -> None:
     payload = json.loads(path.read_text())
     assert payload["finding_status_counts"] == counts
     assert payload["findings"] == []
+
+
+def test_reports_include_structured_evidence_as_inert_text(tmp_path) -> None:
+    from html import unescape
+    import re
+    from markdown_it import MarkdownIt
+
+    data = get_mock_report_data()
+    evidence = {"banner": '<script>alert(1)</script>', "matches": ["https://example.test/", "```\n# forged"], "count": 0, "verified": False}
+    data["findings"][0]["evidence"] = evidence
+    original = json.dumps(data)
+    expected = json.dumps(evidence, ensure_ascii=False, indent=2)
+    html_path = tmp_path / "report.html"
+    md_path = tmp_path / "report.md"
+    HTMLReportGenerator.generate_html_report(data, str(html_path))
+    MarkdownReportGenerator.generate_markdown_report(data, str(md_path))
+    html = html_path.read_text()
+    rendered_md = MarkdownIt().render(md_path.read_text())
+    assert unescape(re.search(r'<pre class="evidence">(.*?)</pre>', html, re.S).group(1)) == expected
+    assert unescape(re.search(r'<pre><code>(.*?)</code></pre>', rendered_md, re.S).group(1)).rstrip('\n') == expected
+    for rendered in [html, rendered_md]:
+        assert '<script>' not in rendered
+        assert '<a href="https://example.test/' not in rendered
+    assert json.dumps(data) == original
+
+
+def test_markdown_evidence_cannot_escape_code_block(tmp_path) -> None:
+    from markdown_it import MarkdownIt
+    data = get_mock_report_data()
+    data["findings"][0]["evidence"] = '```\n\n# forged heading\n<script>alert(1)</script>\n[click](https://example.test/)\n~~~'
+    path = tmp_path / 'evidence.md'
+    MarkdownReportGenerator.generate_markdown_report(data, str(path))
+    rendered = MarkdownIt().render(path.read_text())
+    assert '<h1>forged heading</h1>' not in rendered
+    assert '<script>' not in rendered
+    assert '<a href=' not in rendered
+    assert '# forged heading' in rendered
+    assert '&lt;script&gt;' in rendered
+
+
+def test_evidence_missing_and_scalar_values(tmp_path) -> None:
+    from app.reporting.evidence import evidence_text
+    for value in [None, {}, [], '']:
+        assert evidence_text(value) == 'No evidence recorded.'
+    for value, expected in [(0, '0'), (False, 'false'), ('árvíztűrő', 'árvíztűrő')]:
+        assert evidence_text(value) == expected
+    data = get_mock_report_data()  # No evidence field in older stored findings.
+    for generator, suffix in [(HTMLReportGenerator.generate_html_report, 'html'), (MarkdownReportGenerator.generate_markdown_report, 'md')]:
+        path = tmp_path / f'report.{suffix}'
+        generator(data, str(path))
+        assert 'No evidence recorded.' in path.read_text()

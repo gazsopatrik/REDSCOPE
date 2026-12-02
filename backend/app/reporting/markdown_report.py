@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 from typing import Any, Dict
 from app.reporting.summary import summarize_finding_statuses
+from app.reporting.evidence import evidence_text
 
 
 def enum_value(value: Any) -> Any:
@@ -65,6 +66,10 @@ Counts include all exported findings, including remediated and dismissed records
 
 """
         for idx, f in enumerate(findings, 1):
+            # Indent every line: even embedded fences/HTML remain code, not markup.
+            evidence_block = "\n".join(
+                "    " + line for line in evidence_text(f.get("evidence")).splitlines()
+            )
             md_content += f"""### Finding #{idx}: {markdown_safe(f['title'])}
 
 - **Severity**: {markdown_safe(str(enum_value(f['severity'])).upper())}
@@ -73,6 +78,10 @@ Counts include all exported findings, including remediated and dismissed records
 - **Status**: {markdown_safe(f['status'])}
 - **Description**: {markdown_safe(f.get('description') or 'N/A')}
 - **Remediation**: {markdown_safe(f.get('remediation') or 'N/A')}
+
+**Evidence:**
+
+{evidence_block}
 
 ---
 """
