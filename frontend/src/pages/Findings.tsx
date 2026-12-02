@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle, Filter } from 'lucide-react';
+import { FileSearch, Filter } from 'lucide-react';
 import { getAllProjects, getFindings } from '../api/client';
 import { Project, Finding, FindingStatus } from '../types';
 import { filterFindings, findingStatusLabels, sortFindings, findingSortLabels, type FindingSort } from '../utils/findings';
@@ -32,7 +32,7 @@ export const FindingsPage: React.FC = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.5rem' }}>Vulnerability Findings</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>Prioritized attack surface findings correlated with CVE, EPSS, & KEV intelligence</p>
+          <p style={{ color: 'var(--text-secondary)' }}>Review stored findings by risk, confidence, and status. Candidate findings require applicability review.</p>
         </div>
       </div>
 
@@ -137,10 +137,12 @@ export const FindingsPage: React.FC = () => {
         </div>
       ) : filteredFindings.length === 0 ? (
         <div className="card" style={{ textAlign: 'center', padding: '3rem 1rem' }}>
-          <CheckCircle size={48} color="var(--accent-green)" style={{ marginBottom: '1rem' }} />
-          <h3>No Matching Findings</h3>
+          <FileSearch aria-hidden="true" size={48} color="var(--text-secondary)" style={{ marginBottom: '1rem' }} />
+          <h3>{findings.length === 0 ? 'No Stored Findings' : 'No Matching Findings'}</h3>
           <p style={{ color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
-            No security findings matching the selected filters were identified.
+            {findings.length === 0
+              ? 'This project has no stored findings. This does not confirm that targets were assessed or are safe. Review scan completion and analysis coverage before drawing conclusions.'
+              : 'No stored findings match the selected filters. Clear filters to view the stored findings; filtering does not change their status.'}
           </p>
         </div>
       ) : (
