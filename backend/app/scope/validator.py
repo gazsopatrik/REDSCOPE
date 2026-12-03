@@ -101,11 +101,41 @@ class ScopeValidator:
                 resolved_ips=[],
             )
 
+        # Snapshot active DNS rules once per decision. An unresolved exclusion
+        # must never silently become a non-match and permit a target.
+        scope_addresses: dict[str, set[str]] = {}
+        for scope in active_scopes:
+            if scope.scope_type not in (ScopeType.HOSTNAME, ScopeType.DOMAIN):
+                continue
+            hostname = scope.value.strip()
+            if hostname in scope_addresses:
+                continue
+            try:
+                addresses = {
+                    str(ipaddress.ip_address(address))
+                    for address in cls._resolve_hostname_addresses(hostname)
+                }
+                if not addresses:
+                    raise ValueError("No addresses returned")
+            except Exception:
+                return ScopeValidationDecision(
+                    status=ScopeStatus.RESOLUTION_FAILED,
+                    is_allowed=False,
+                    message=f"Target DENIED: Could not resolve active scope rule '{hostname}'. Retry when DNS is available or review the scope configuration.",
+                    resolved_ips=resolved_ips,
+                )
+            scope_addresses[hostname] = addresses
+
+        def matches_scope(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address, scope: Scope) -> bool:
+            if scope.scope_type in (ScopeType.HOSTNAME, ScopeType.DOMAIN):
+                return str(ip_obj) in scope_addresses[scope.value.strip()]
+            return cls._ip_matches_scope(ip_obj, scope)
+
         # Check each resolved IP address against exclusions first
         for ip_str in resolved_ips:
             ip_obj = ipaddress.ip_address(ip_str)
             for ex in exclusions:
-                if cls._ip_matches_scope(ip_obj, ex):
+                if matches_scope(ip_obj, ex):
                     return ScopeValidationDecision(
                         status=ScopeStatus.DENIED,
                         is_allowed=False,
@@ -118,7 +148,7 @@ class ScopeValidator:
             ip_obj = ipaddress.ip_address(ip_str)
             covered = False
             for inc in inclusions:
-                if cls._ip_matches_scope(ip_obj, inc):
+                if matches_scope(ip_obj, inc):
                     covered = True
                     break
             if not covered:
