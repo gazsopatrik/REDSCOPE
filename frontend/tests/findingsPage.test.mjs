@@ -62,3 +62,42 @@ test('stored findings still render in the table', async () => {
   assert.match(html, /<table/);
   assert.doesNotMatch(html, /No Stored Findings|No Matching Findings/);
 });
+
+test('finding details expose description and structured evidence as inert text', async () => {
+  const html = await renderPage({ findings: [{ ...finding,
+    title: '<img src=x onerror=alert(1)>',
+    description: '<script>alert(1)</script>\nSecond line',
+    evidence: { banner: '<svg onload=alert(1)>', url: 'https://example.test/', count: 0, confirmed: false, nested: { ports: [443] } },
+  }] });
+  assert.match(html, /<details/);
+  assert.doesNotMatch(html, /<details[^>]*\sopen(?:[\s=>])/);
+  assert.match(html, /View details for &lt;img/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;\nSecond line/);
+  assert.match(html, /&quot;count&quot;: 0/);
+  assert.match(html, /&quot;confirmed&quot;: false/);
+  assert.match(html, /&quot;ports&quot;: \[\s+443/);
+  assert.match(html, /tabindex="0"/);
+  assert.match(html, /candidate findings still require applicability review/);
+  assert.doesNotMatch(html, /<script|<img|<svg onload|href="https:\/\/example/);
+});
+
+test('missing, null and empty evidence has explicit fallback guidance', async () => {
+  for (const evidence of [undefined, null, {}]) {
+    const html = await renderPage({ findings: [{ ...finding, description: '   ', evidence }] });
+    assert.match(html, /No description recorded\./);
+    assert.match(html, /No evidence recorded\./);
+    assert.doesNotMatch(html, /<pre/);
+  }
+});
+
+test('multiple finding details retain their own content and accessible labels', async () => {
+  const html = await renderPage({ findings: [
+    { ...finding, title: 'First finding', description: 'First description', evidence: { source: 'first' } },
+    { ...finding, id: 'f2', title: 'Second finding', description: 'Second description', evidence: { source: 'second' } },
+  ] });
+  assert.equal((html.match(/<details/g) || []).length, 2);
+  assert.match(html, /View details for First finding/);
+  assert.match(html, /View details for Second finding/);
+  assert.match(html, /First description/);
+  assert.match(html, /Second description/);
+});

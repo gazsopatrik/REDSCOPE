@@ -36,3 +36,16 @@ This describes the source reviewed on 2026-12-01 at commit `125189df1196fa0f7bf3
 
 Unit tests and frontend builds verify narrower properties. They do not substitute for the lab acceptance above. No live scan is required to maintain this inventory, and this documentation update does not claim that such an assessment was performed.
 
+
+## Finding details in the frontend
+
+The Findings table provides a native **View details** disclosure for each stored
+finding. It shows the description and structured evidence from the existing API
+response, with explicit placeholders when either is missing. Evidence is rendered
+as escaped text, preserving nested values, zero and false; URLs are not opened.
+This view does not launch a scan or validation or change the finding's status.
+
+Manual UI checks: expand/collapse details with the keyboard, review a long evidence
+value at narrow widths, and scroll the focusable evidence block. Confirm missing
+evidence is distinguished from a confirmed result. Rendering tests cover content,
+missing values and hostile markup; they do not establish browser layout behavior.

@@ -177,8 +177,21 @@ export const FindingsPage: React.FC = () => {
                   <td>
                     <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{f.confidence_score}/100</span>
                   </td>
-                  <td style={{ fontWeight: 600 }}>
+                  <td style={{ fontWeight: 600, maxWidth: '360px', overflowWrap: 'anywhere' }}>
                     {f.title}
+                    <details style={{ marginTop: '0.5rem', fontWeight: 400, fontSize: '0.85rem' }}>
+                      <summary aria-label={`View details for ${f.title}`} style={{ cursor: 'pointer' }}>View details</summary>
+                      <p style={{ marginTop: '0.5rem', whiteSpace: 'pre-wrap' }}>
+                        {f.description?.trim() ? f.description : 'No description recorded.'}
+                      </p>
+                      <h4 style={{ marginTop: '0.75rem' }}>Stored evidence</h4>
+                      {f.evidence && Object.keys(f.evidence).length > 0 ? (
+                        <pre tabIndex={0} aria-label={`Stored evidence for ${f.title}`} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '16rem', overflow: 'auto', padding: '0.5rem', background: 'var(--bg-secondary)' }}>
+                          {JSON.stringify(f.evidence, null, 2)}
+                        </pre>
+                      ) : <p>No evidence recorded.</p>}
+                      <p style={{ color: 'var(--text-secondary)', marginTop: '0.5rem' }}>Stored observations only; candidate findings still require applicability review.</p>
+                    </details>
                   </td>
                   <td>
                     <span className="badge badge-low" style={{ background: 'rgba(139, 92, 246, 0.15)', color: 'var(--accent-purple)', borderColor: 'rgba(139, 92, 246, 0.3)' }}>

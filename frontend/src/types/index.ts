@@ -85,6 +85,7 @@ export interface Finding {
   service_id: string;
   title: string;
   description?: string;
+  evidence?: Record<string, unknown> | null;
   status: FindingStatus;
   severity: FindingSeverity;
   risk_score: number;
@@ -115,3 +116,4 @@ export interface AuditLog {
   entity_id?: string;
   details?: Record<string, any>;
 }
+
