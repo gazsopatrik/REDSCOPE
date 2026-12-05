@@ -30,6 +30,7 @@ class MarkdownReportGenerator:
 
         md_content = f"""# RedScope Security Assessment Report: {markdown_safe(proj['name'])}
 
+**Report Title**: {markdown_safe(data.get('title') or 'Security Assessment Executive Report')}  
 **Client**: {markdown_safe(proj.get('client_name') or 'N/A')}  
 **Status**: {markdown_safe(proj['status'])}  
 **Generated At**: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}  

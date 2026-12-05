@@ -62,6 +62,7 @@ class ReportService:
         findings = [f.__dict__ for f in findings_res.scalars().all()]
 
         report_data = {
+            "title": data.title,
             "project": {
                 "id": project.id,
                 "name": project.name,

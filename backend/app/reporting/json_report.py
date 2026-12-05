@@ -13,6 +13,7 @@ class JSONReportGenerator:
     @staticmethod
     def generate_json_report(data: Dict[str, Any], output_path: str) -> str:
         report_payload = {
+            "title": data.get("title") or "Security Assessment Executive Report",
             "redscope_version": "0.1.0",
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "disclaimer": "AUTHORIZED SECURITY ASSESSMENT REPORT – PRIVILEGED & CONFIDENTIAL",

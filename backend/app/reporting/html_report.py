@@ -10,7 +10,7 @@ HTML_TEMPLATE_STR = """<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>RedScope Security Report - {{ project.name }}</title>
+    <title>{{ title }} - {{ project.name }}</title>
     <style>
         body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: #0b0f19; color: #f9fafb; margin: 0; padding: 2rem; }
         .container { max-width: 1000px; margin: 0 auto; background-color: #111827; padding: 2rem; border-radius: 12px; border: 1px solid #1f2937; }
@@ -35,6 +35,10 @@ HTML_TEMPLATE_STR = """<!DOCTYPE html>
         <h1>🛡️ RedScope Security Assessment Report</h1>
         
         <div class="meta-grid">
+            <div class="meta-card">
+                <div class="meta-label">Report Title</div>
+                <div class="meta-value" style="overflow-wrap: anywhere;">{{ title }}</div>
+            </div>
             <div class="meta-card">
                 <div class="meta-label">Project Name</div>
                 <div class="meta-value">{{ project.name }}</div>
@@ -121,6 +125,7 @@ class HTMLReportGenerator:
             for finding in data["findings"]
         ]
         rendered_html = template.render(
+            title=data.get("title") or "Security Assessment Executive Report",
             project=data["project"],
             scopes=data["scopes"],
             targets=data["targets"],

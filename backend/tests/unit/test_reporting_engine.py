@@ -321,3 +321,16 @@ def test_evidence_missing_and_scalar_values(tmp_path) -> None:
         path = tmp_path / f'report.{suffix}'
         generator(data, str(path))
         assert 'No evidence recorded.' in path.read_text()
+
+
+def test_reports_without_title_keep_a_readable_default(tmp_path) -> None:
+    data = get_mock_report_data()
+    for generator, suffix in [
+        (HTMLReportGenerator.generate_html_report, "html"),
+        (MarkdownReportGenerator.generate_markdown_report, "md"),
+        (JSONReportGenerator.generate_json_report, "json"),
+    ]:
+        path = tmp_path / f"legacy.{suffix}"
+        generator(data, str(path))
+        assert "Security Assessment Executive Report" in path.read_text(encoding="utf-8")
+    assert "title" not in data
