@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Target as TargetIcon, Plus, RefreshCw } from 'lucide-react';
 import { getAllProjects, getAllTargets, createTarget, validateTargetScope } from '../api/client';
 import { Project, Target as TargetType } from '../types';
+import { apiErrorMessage } from '../utils/apiErrors';
 
 export const TargetsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -96,6 +97,18 @@ export const TargetsPage: React.FC = () => {
         </select>
       </div>
 
+      {validateScopeMutation.isPending && (
+        <p role="status" style={{ color: 'var(--text-secondary)' }}>
+          Verifying scope. Displayed scope results remain from the previous check until refreshed.
+        </p>
+      )}
+      {validateScopeMutation.isError && (
+        <div role="alert" className="card" style={{ marginBottom: '1rem', color: 'var(--accent-red)' }}>
+          <p>Could not verify scope: {apiErrorMessage(validateScopeMutation.error, 'Scope verification failed.')}</p>
+          <p>The displayed scope result has not been refreshed. Retry using Verify Scope.</p>
+        </div>
+      )}
+
       {isLoading ? (
         <div style={{ color: 'var(--text-secondary)' }}>Loading target hosts...</div>
       ) : isError ? (
@@ -144,6 +157,9 @@ export const TargetsPage: React.FC = () => {
                   </td>
                   <td>
                     <button
+                      type="button"
+                      disabled={validateScopeMutation.isPending}
+                      aria-label={`Verify scope for ${t.target_value}`}
                       onClick={() => validateScopeMutation.mutate(t.id)}
                       style={{
                         display: 'flex',
@@ -155,10 +171,11 @@ export const TargetsPage: React.FC = () => {
                         color: '#fff',
                         borderRadius: '6px',
                         fontSize: '0.8rem',
-                        cursor: 'pointer',
+                        cursor: validateScopeMutation.isPending ? 'not-allowed' : 'pointer',
+                        opacity: validateScopeMutation.isPending ? 0.6 : 1,
                       }}
                     >
-                      <RefreshCw size={14} /> Verify Scope
+                      <RefreshCw size={14} /> {validateScopeMutation.isPending && validateScopeMutation.variables === t.id ? 'Verifying...' : 'Verify Scope'}
                     </button>
                   </td>
                 </tr>

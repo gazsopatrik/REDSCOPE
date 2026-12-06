@@ -49,3 +49,19 @@ Manual UI checks: expand/collapse details with the keyboard, review a long evide
 value at narrow widths, and scroll the focusable evidence block. Confirm missing
 evidence is distinguished from a confirmed result. Rendering tests cover content,
 missing values and hostile markup; they do not establish browser layout behavior.
+
+
+## Target scope verification feedback
+
+The Targets page disables every **Verify Scope** button while a verification
+request is pending and marks the requested row as **Verifying...**. A live status
+message explains that displayed results remain from the previous check until
+refreshed. API failures appear in an escaped alert with retry guidance; they do
+not turn an existing scope result into a new decision. On success, the targets
+query is invalidated so the server's stored decision can be fetched again.
+
+Manual UI checks: use a delayed API response to confirm only one verification is
+started at a time; simulate an API failure, confirm the alert is announced, then
+retry. Check keyboard navigation and narrow layouts. Rendering tests use mocked
+query/mutation state and check row IDs, disabled controls, error escaping and
+cache invalidation. They do not execute DNS lookups, scans or live assessments.
