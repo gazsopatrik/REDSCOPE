@@ -145,3 +145,33 @@ def test_explicit_service_confidence_preserves_nmap_scale() -> None:
 def test_parsed_service_default_does_not_invent_confidence() -> None:
     from app.scanners.nmap_parser import ParsedService
     assert ParsedService(protocol="tcp", port=443, state="open").confidence == 0.0
+
+
+def test_os_accuracy_preserves_valid_percentages_and_unknown_values() -> None:
+    cases = [
+        (None, None), ("", None), ("invalid", None), ("NaN", None),
+        ("inf", None), ("98.5", None), ("-1", None), ("101", None),
+        ("999999999999999999999999999999", None),
+        ("0", 0), ("1", 1), ("98", 98), ("100", 100),
+    ]
+    for raw, expected in cases:
+        attribute = '' if raw is None else f' accuracy="{raw}"'
+        xml = f"""<nmaprun><host>
+          <address addr="192.0.2.10" addrtype="ipv4"/>
+          <os><osmatch name="Example OS"{attribute}/></os>
+          <ports><port protocol="tcp" portid="443"><state state="open"/>
+            <service name="https" conf="10"/>
+          </port></ports>
+        </host></nmaprun>"""
+        host = parse_temp_xml(xml).hosts[0]
+        assert host.os_accuracy == expected, f"accuracy={raw!r}"
+        assert host.os_name == "Example OS"
+        assert [(service.port, service.confidence) for service in host.services] == [(443, 1.0)]
+
+
+def test_absent_os_match_does_not_invent_os_metadata() -> None:
+    for os_xml in ('', '<os/>'):
+        xml = f'<nmaprun><host><address addr="192.0.2.10" addrtype="ipv4"/>{os_xml}</host></nmaprun>'
+        host = parse_temp_xml(xml).hosts[0]
+        assert host.os_name is None
+        assert host.os_accuracy is None

@@ -35,3 +35,12 @@ and report metadata; Markdown shows it in the metadata; JSON exposes a top-level
 `title` field. HTML and Markdown render the title as escaped text. Existing report
 files are unchanged; generate a new report to include its title. Direct generator
 calls without a title use `Security Assessment Executive Report`.
+
+## Nmap OS accuracy metadata
+
+The XML parser preserves OS-match accuracy only when it is an integer from 0 to
+100, including an explicit zero. Missing, empty, non-integer and out-of-range
+values remain `None` (unknown); they are not converted to zero or clamped to a
+valid percentage. The OS name and independently parsed services are retained.
+This applies to newly parsed output; existing database records are not rewritten.
+OS-match accuracy describes the fingerprint estimate, not vulnerability confidence.

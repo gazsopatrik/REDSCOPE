@@ -82,7 +82,9 @@ class NmapXMLParser:
                 if match_node is not None:
                     os_name = match_node.get("name")
                     try:
-                        os_accuracy = int(match_node.get("accuracy", 0))
+                        # Missing or invalid accuracy is unknown, not a measured zero.
+                        accuracy = int(match_node.get("accuracy", ""))
+                        os_accuracy = accuracy if 0 <= accuracy <= 100 else None
                     except ValueError:
                         os_accuracy = None
 
