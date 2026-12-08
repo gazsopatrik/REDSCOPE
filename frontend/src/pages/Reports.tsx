@@ -14,6 +14,7 @@ import { apiErrorMessage } from '../utils/apiErrors';
 export const ReportsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
+  const [reportTitle, setReportTitle] = useState('');
 
   const { data: projects = [], isLoading: projectsLoading, isError: projectsError, error: projectsFetchError, refetch: refetchProjects } = useQuery<Project[]>({
     queryKey: ['projects'],
@@ -29,13 +30,12 @@ export const ReportsPage: React.FC = () => {
     enabled: Boolean(activeProjectId),
   });
 
+  const defaultTitle = `${activeProject?.name ?? 'Security'} Assessment`.slice(0, 255);
   const generateMutation = useMutation({
-    mutationFn: (format: ReportFormat) => createReport(activeProjectId, {
-      title: `${activeProject?.name ?? 'Security'} Assessment`,
-      format,
-    }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reports', activeProjectId] });
+    mutationFn: ({ projectId, title, format }: { projectId: string; title: string; format: ReportFormat }) =>
+      createReport(projectId, { title, format }),
+    onSuccess: (_report, request) => {
+      queryClient.invalidateQueries({ queryKey: ['reports', request.projectId] });
     },
   });
 
@@ -85,8 +85,8 @@ export const ReportsPage: React.FC = () => {
         <select
           id="reports-project"
           value={activeProjectId}
-          onChange={(event) => setSelectedProjectId(event.target.value)}
-          disabled={projects.length === 0}
+          onChange={(event) => { setSelectedProjectId(event.target.value); setReportTitle(''); generateMutation.reset(); }}
+          disabled={projects.length === 0 || generateMutation.isPending}
           style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'var(--bg-secondary)', color: '#fff' }}
         >
           {projects.length === 0 && <option value="">{projectsLoading ? 'Loading projects...' : projectsError ? 'Could not load projects' : 'No projects available'}</option>}
@@ -112,6 +112,21 @@ export const ReportsPage: React.FC = () => {
 
       <div className="card">
         <h2 className="card-title">Generate New Report</h2>
+        <label htmlFor="report-title" style={{ display: 'block', marginTop: '1rem' }}>Report title (optional)</label>
+        <input
+          id="report-title"
+          type="text"
+          value={reportTitle}
+          onChange={(event) => setReportTitle(event.target.value)}
+          maxLength={255}
+          placeholder={defaultTitle}
+          aria-describedby="report-title-help"
+          disabled={!activeProject || generateMutation.isPending}
+          style={{ width: '100%', boxSizing: 'border-box', marginTop: '0.5rem', padding: '0.5rem', borderRadius: '6px', border: '1px solid var(--border-light)', background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
+        />
+        <p id="report-title-help" style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.5rem' }}>
+          Up to 255 characters. Leave blank to use the project name followed by Assessment. Applies to HTML, JSON and Markdown exports.
+        </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem', marginTop: '1rem' }}>
           {reportOptions.map((option) => (
             <div key={option.format} style={{ padding: '1.25rem', background: 'var(--bg-primary)', borderRadius: '10px', border: '1px solid var(--border-color)', textAlign: 'center' }}>
@@ -122,11 +137,11 @@ export const ReportsPage: React.FC = () => {
               </p>
               <button
                 type="button"
-                onClick={() => generateMutation.mutate(option.format)}
-                disabled={!activeProjectId || generateMutation.isPending}
+                onClick={() => generateMutation.mutate({ projectId: activeProjectId, title: reportTitle.trim() || defaultTitle, format: option.format })}
+                disabled={!activeProject || generateMutation.isPending}
                 style={{ padding: '0.5rem 1rem', background: option.color, color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: activeProjectId && !generateMutation.isPending ? 'pointer' : 'not-allowed', fontSize: '0.85rem', opacity: activeProjectId ? 1 : 0.6 }}
               >
-                {generateMutation.isPending && generateMutation.variables === option.format
+                {generateMutation.isPending && generateMutation.variables?.format === option.format
                   ? 'Generating...'
                   : option.label}
               </button>

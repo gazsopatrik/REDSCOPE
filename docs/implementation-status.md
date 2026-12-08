@@ -65,3 +65,21 @@ started at a time; simulate an API failure, confirm the alert is announced, then
 retry. Check keyboard navigation and narrow layouts. Rendering tests use mocked
 query/mutation state and check row IDs, disabled controls, error escaping and
 cache invalidation. They do not execute DNS lookups, scans or live assessments.
+
+## Custom report titles
+
+The Reports Center accepts an optional title for HTML, JSON and Markdown exports.
+Leading/trailing whitespace is removed. Empty input uses the project name plus
+`Assessment`, capped at 255 characters to match the report API limit. The input
+also has a 255-character limit. Switching projects clears the custom title.
+
+Each generation request captures its project, title and format. The project and
+title controls remain disabled while generation is pending; successful completion
+refreshes the report list for the request's project. Titles label stored findings;
+they do not change report contents or initiate any assessment.
+
+Manual checks: enter a title, export each format and compare the title in the
+list and downloaded report; try a blank title and switch projects; check keyboard
+navigation and narrow layouts. Offline rendering/callback tests cover request
+payloads, fallback titles, escaping, disabled controls and cache invalidation.
+They do not substitute for browser or API-to-download integration testing.
