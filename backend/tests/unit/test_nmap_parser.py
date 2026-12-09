@@ -175,3 +175,35 @@ def test_absent_os_match_does_not_invent_os_metadata() -> None:
         host = parse_temp_xml(xml).hosts[0]
         assert host.os_name is None
         assert host.os_accuracy is None
+
+
+def test_non_nmap_xml_is_rejected_instead_of_returning_an_empty_scan() -> None:
+    import pytest
+
+    for xml in (
+        '<html><body>Proxy error</body></html>',
+        '<error>Scanner unavailable</error>',
+        '<report><nmaprun/></report>',
+        '<host><address addr="192.0.2.10" addrtype="ipv4"/></host>',
+    ):
+        with pytest.raises(ValueError, match="Expected an Nmap XML document with nmaprun root"):
+            parse_temp_xml(xml)
+
+
+def test_empty_nmap_output_remains_a_valid_empty_result() -> None:
+    for xml in (
+        '<nmaprun/>',
+        '<?xml version="1.0"?><!DOCTYPE nmaprun><nmaprun><runstats/></nmaprun>',
+    ):
+        assert parse_temp_xml(xml).hosts == []
+
+
+def test_malformed_xml_and_entity_expansion_are_still_rejected() -> None:
+    import pytest
+    from xml.etree.ElementTree import ParseError
+    from defusedxml.common import DefusedXmlException
+
+    with pytest.raises(ParseError):
+        parse_temp_xml('<nmaprun>')
+    with pytest.raises(DefusedXmlException):
+        parse_temp_xml('<!DOCTYPE nmaprun [<!ENTITY value "expanded">]><nmaprun>&value;</nmaprun>')

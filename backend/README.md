@@ -44,3 +44,17 @@ values remain `None` (unknown); they are not converted to zero or clamped to a
 valid percentage. The OS name and independently parsed services are retained.
 This applies to newly parsed output; existing database records are not rewritten.
 OS-match accuracy describes the fingerprint estimate, not vulnerability confidence.
+
+## Nmap XML document validation
+
+The parser requires an `nmaprun` document root. Other well-formed XML (for example
+an HTML error document or a wrapper containing an embedded `nmaprun`) raises a
+`ValueError` instead of becoming an empty successful result. The scan service's
+existing parse-error handling marks that scan failed and rolls back parsed records.
+A genuine `nmaprun` with no hosts remains a valid empty result; it is not proof
+that targets are safe or that assessment coverage is complete.
+
+This is a document-type guard, not full Nmap schema validation or source
+authentication. Existing defusedxml protections and malformed-XML rejection stay
+in effect. Offline tests cover wrong roots, empty Nmap documents, malformed XML,
+entity declarations and the existing host/service fixtures; they launch no scans.

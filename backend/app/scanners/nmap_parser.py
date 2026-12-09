@@ -43,6 +43,8 @@ class NmapXMLParser:
         """Parses an Nmap XML output file securely using defusedxml."""
         tree = ET.parse(xml_path)
         root = tree.getroot()
+        if root.tag != "nmaprun":
+            raise ValueError("Expected an Nmap XML document with nmaprun root.")
         result = ParsedScanResult()
 
         for host_node in root.findall("host"):
