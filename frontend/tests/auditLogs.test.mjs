@@ -66,3 +66,25 @@ test('page distinguishes no matches from no recorded events', async () => {
   assert.match(empty, /No audit log records for this project yet/);
   assert.doesNotMatch(empty, /No loaded events match/);
 });
+
+test('event details are collapsed, keyboard accessible and safely rendered without losing values', async () => {
+  const html = await renderPage([{ ...logs[0], details: {
+    reason: '<script>alert(1)</script>', approved: false, count: 0, nested: { note: 'x'.repeat(500) },
+  } }], '');
+  assert.match(html, /<details><summary[^>]*>View event details<\/summary>/);
+  assert.doesNotMatch(html, /<details[^>]*\bopen\b|<script>/);
+  assert.match(html, /<pre tabindex="0" aria-label="Details for scan_failed event 1"/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.match(html, /&quot;approved&quot;: false/);
+  assert.match(html, /&quot;count&quot;: 0/);
+  assert.match(html, new RegExp('x'.repeat(500)));
+  assert.match(html, /max-height:16rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere/);
+});
+
+test('missing, null and empty details have an explicit message without an empty disclosure', async () => {
+  for (const details of [undefined, null, {}]) {
+    const html = await renderPage([{ ...logs[0], details }], '');
+    assert.match(html, /No event details recorded\./);
+    assert.doesNotMatch(html, /<details>|<pre/);
+  }
+});

@@ -114,9 +114,20 @@ export const AuditLogPage: React.FC = () => {
                     {log.entity_id && <div style={{ overflowWrap: 'anywhere', fontSize: '0.75rem' }}>{log.entity_id}</div>}
                   </td>
                   <td style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', maxWidth: '320px' }}>
-                    <pre style={{ margin: 0, fontSize: '0.75rem', background: '#0b0f19', padding: '0.375rem', borderRadius: '4px', overflowX: 'auto' }}>
-                      {JSON.stringify(log.details, null, 2)}
-                    </pre>
+                    {log.details && Object.keys(log.details).length > 0 ? (
+                      <details>
+                        <summary style={{ cursor: 'pointer' }}>View event details</summary>
+                        <pre
+                          tabIndex={0}
+                          aria-label={`Details for ${log.action} event ${log.id}`}
+                          style={{ margin: '0.5rem 0 0', fontSize: '0.75rem', background: '#0b0f19', padding: '0.375rem', borderRadius: '4px', maxHeight: '16rem', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+                        >
+                          {JSON.stringify(log.details, null, 2)}
+                        </pre>
+                      </details>
+                    ) : (
+                      <span>No event details recorded.</span>
+                    )}
                   </td>
                 </tr>
               ))}
