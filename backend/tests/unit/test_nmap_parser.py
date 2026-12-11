@@ -207,3 +207,33 @@ def test_malformed_xml_and_entity_expansion_are_still_rejected() -> None:
         parse_temp_xml('<nmaprun>')
     with pytest.raises(DefusedXmlException):
         parse_temp_xml('<!DOCTYPE nmaprun [<!ENTITY value "expanded">]><nmaprun>&value;</nmaprun>')
+
+
+def test_missing_or_blank_protocol_does_not_invent_tcp_service() -> None:
+    for attribute in ('', ' protocol=""', ' protocol="   "'):
+        xml = f'''<nmaprun><host>
+          <address addr="192.0.2.10" addrtype="ipv4"/>
+          <ports>
+            <port{attribute} portid="443"><state state="open"/>
+              <service name="https" conf="10"/>
+            </port>
+            <port protocol="udp" portid="53"><state state="open"/>
+              <service name="domain" conf="10"/>
+            </port>
+          </ports>
+        </host></nmaprun>'''
+        result = parse_temp_xml(xml)
+        assert len(result.hosts) == 1
+        assert [(service.protocol, service.port) for service in result.hosts[0].services] == [('udp', 53)]
+
+
+def test_explicit_protocols_keep_distinct_services_on_the_same_port() -> None:
+    xml = '''<nmaprun><host><address addr="192.0.2.10" addrtype="ipv4"/>
+      <ports>
+        <port protocol="tcp" portid="53"><state state="open"/><service name="domain"/></port>
+        <port protocol="udp" portid="53"><state state="open"/><service name="domain"/></port>
+        <port protocol="sctp" portid="53"><state state="open"/><service name="example"/></port>
+      </ports>
+    </host></nmaprun>'''
+    services = parse_temp_xml(xml).hosts[0].services
+    assert [(service.protocol, service.port) for service in services] == [('tcp', 53), ('udp', 53), ('sctp', 53)]

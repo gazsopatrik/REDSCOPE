@@ -58,3 +58,13 @@ This is a document-type guard, not full Nmap schema validation or source
 authentication. Existing defusedxml protections and malformed-XML rejection stay
 in effect. Offline tests cover wrong roots, empty Nmap documents, malformed XML,
 entity declarations and the existing host/service fixtures; they launch no scans.
+
+## Missing Nmap port protocols
+
+Open-port records with a missing, empty or whitespace-only `protocol` attribute
+are skipped instead of being recorded as TCP. The host and other valid services
+remain available, including distinct explicit protocols on the same port number.
+Explicit nonblank protocol values are preserved; this check is not full schema
+validation. It affects newly parsed output only and does not rewrite existing
+records. Skipped incomplete records do not establish that a port is closed or safe.
+The regression tests use local XML fixtures and do not contact any target.

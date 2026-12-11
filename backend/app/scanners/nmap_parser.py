@@ -110,7 +110,10 @@ class NmapXMLParser:
                     if port_state != "open":
                         continue
 
-                    protocol = port_node.get("protocol", "tcp")
+                    protocol = port_node.get("protocol")
+                    # A port number alone cannot identify its transport protocol.
+                    if not protocol or not protocol.strip():
+                        continue
                     try:
                         port_num = int(port_node.get("portid", ""))
                     except (TypeError, ValueError):
