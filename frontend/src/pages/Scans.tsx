@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Activity, Play, Shield, AlertCircle } from 'lucide-react';
 import { getAllProjects, getTargets, getScans, createScan } from '../api/client';
 import { Project, Target, Scan } from '../types';
+import { apiErrorMessage } from '../utils/apiErrors';
 
 const scanStatusColor = (status: Scan['status']) => {
   if (status === 'completed') return { background: 'rgba(16,185,129,0.15)', color: 'var(--accent-green)' };
@@ -182,9 +183,9 @@ export const ScansPage: React.FC = () => {
             <h2 className="card-title">Launch Authorized Nmap Scan</h2>
             <form onSubmit={handleLaunch} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {launchMutation.isError && (
-                <div style={{ padding: '0.75rem', background: 'rgba(239,68,68,0.15)', border: '1px solid var(--accent-red)', borderRadius: '6px', color: 'var(--accent-red)', fontSize: '0.85rem' }}>
+                <div role="alert" style={{ padding: '0.75rem', background: 'rgba(239,68,68,0.15)', border: '1px solid var(--accent-red)', borderRadius: '6px', color: 'var(--accent-red)', fontSize: '0.85rem' }}>
                   <AlertCircle size={16} style={{ display: 'inline', marginRight: '0.375rem', verticalAlign: 'middle' }} />
-                  {(launchMutation.error as any)?.response?.data?.detail || (launchMutation.error as any)?.message || "Scan execution failed."}
+                  {apiErrorMessage(launchMutation.error, 'Scan execution failed.')}
                 </div>
               )}
 

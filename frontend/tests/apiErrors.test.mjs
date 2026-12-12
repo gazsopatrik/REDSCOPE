@@ -56,3 +56,56 @@ test('Reports page renders structured validation errors as an escaped accessible
   assert.doesNotMatch(html, /<img|SECRET_INPUT/);
   assert.match(html, /Generate HTML Report/);
 });
+
+let scansRenderId = 0;
+async function renderScansError(error) {
+  const stateMock = dataModule(`// ${scansRenderId++}
+    import React from ${JSON.stringify(import.meta.resolve('react'))};
+    export default React;
+    let index = 0;
+    export const useState = () => [['p1', true, 't1', 'selected_ports', 'invalid'][index++], () => {}];
+  `);
+  const queryMock = dataModule(`
+    export const useQuery = ({ queryKey }) => ({ data: queryKey[0] === 'projects'
+      ? [{ id: 'p1', name: 'Test' }] : queryKey[0] === 'targets'
+      ? [{ id: 't1', target_value: '192.0.2.1', scope_status: 'allowed' }] : [],
+      isLoading: false, isError: false });
+    export const useQueryClient = () => ({ invalidateQueries() {} });
+    export const useMutation = () => ({ isError: true, isPending: false, error: ${JSON.stringify(error)} });
+  `);
+  const apiMock = dataModule('export const getAllProjects = () => []; export const getTargets = () => []; export const getScans = () => []; export const createScan = () => { throw new Error("No live scans allowed in this test"); };');
+  let page = transpile(await readFile(new URL('../src/pages/Scans.tsx', import.meta.url), 'utf8'));
+  for (const [specifier, replacement] of Object.entries({ react: stateMock,
+    '@tanstack/react-query': queryMock, 'lucide-react': import.meta.resolve('lucide-react'),
+    '../api/client': apiMock, '../utils/apiErrors': helperUrl,
+  })) page = page.replaceAll(`'${specifier}'`, JSON.stringify(replacement));
+  const { ScansPage } = await import(dataModule(page));
+  return renderToStaticMarkup(React.createElement(ScansPage));
+}
+
+test('scan validation errors render as escaped text and leave the form available for correction', async () => {
+  const html = await renderScansError(apiError([
+    { loc: ['body', 'custom_ports'], msg: '<img src=x> Invalid port', input: 'PRIVATE_INPUT', ctx: { secret: 'PRIVATE_CONTEXT' } },
+    { loc: ['body', 'profile'], msg: 'Unsupported profile' },
+  ]));
+  assert.match(html, /role="alert"/);
+  assert.match(html, /custom_ports: &lt;img src=x&gt; Invalid port; profile: Unsupported profile/);
+  assert.doesNotMatch(html, /<img|PRIVATE_INPUT|PRIVATE_CONTEXT/);
+  assert.match(html, /value="invalid"/);
+  assert.match(html, /<button type="submit" style=/);
+  assert.match(html, />Execute Scan<\/button>/);
+});
+
+test('scan errors support server text, network messages and malformed-response fallback', async () => {
+  for (const [error, expected] of [
+    [apiError('Target outside authorized scope'), 'Target outside authorized scope'],
+    [{ message: 'Network Error' }, 'Network Error'],
+    [{ response: { data: { detail: { unexpected: 'PRIVATE' } } } }, 'Scan execution failed.'],
+    [null, 'Scan execution failed.'],
+  ]) {
+    const html = await renderScansError(error);
+    assert.ok(html.includes(expected));
+    assert.match(html, /role="alert"/);
+    assert.doesNotMatch(html, /PRIVATE/);
+  }
+});
